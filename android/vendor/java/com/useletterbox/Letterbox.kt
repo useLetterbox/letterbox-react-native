@@ -117,13 +117,17 @@ public object Letterbox {
 
     // The chat
 
-    /** Opens the chat over your app, at a chat if you pass one. */
+    /**
+     * Opens the chat over your app, from your own Help button (any look you
+     * like). It opens straight into their latest chat, with everything said
+     * before, or a new one if they haven't written yet; at a chat if you pass one.
+     */
     @JvmStatic
     @JvmOverloads
     public fun show(context: Context, conversationId: String? = null) {
-        val store = checkNotNull(store) { "Call Letterbox.configure() before Letterbox.show()" }
-        store.showConversation(conversationId)
+        checkNotNull(store) { "Call Letterbox.configure() before Letterbox.show()" }
         val intent = Intent(context, LetterboxActivity::class.java)
+        if (conversationId != null) intent.putExtra(LetterboxActivity.EXTRA_CONVERSATION, conversationId)
         if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     }

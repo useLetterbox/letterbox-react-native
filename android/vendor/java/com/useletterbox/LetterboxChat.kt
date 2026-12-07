@@ -20,6 +20,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
@@ -59,18 +60,25 @@ internal fun LetterboxChat(onClose: (() -> Unit)?, systemBars: Boolean) {
         )
         return
     }
+    // Once each time the chat opens (not when the screen turns): at their latest chat.
+    rememberSaveable(store) {
+        store.chatOpened()
+        true
+    }
     val state by store.state.collectAsStateWithLifecycle()
     ChatTheme(state.config, state.theme) {
         if (systemBars) SystemBars()
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val config = state.config
-            if (config == null) {
+            val start = state.start
+            if (config == null || start == null) {
                 LoadingScreen(store, state.loadError, onClose)
             } else {
                 BackHandler(enabled = state.path.isNotEmpty()) { store.back() }
                 AnimatedContent(
-                    targetState = Screen(state.path.size, state.path.lastOrNull()),
-                    contentKey = { it.route },
+                    targetState = Screen(state.path.size, state.path.lastOrNull() ?: start),
+                    // The first screen stays put when its new chat starts.
+                    contentKey = { if (it.depth == 0) "start" else it.route },
                     transitionSpec = {
                         // Forward slides in from the end, back from the start (Material's shared axis).
                         val direction = if (targetState.depth >= initialState.depth) 1 else -1
@@ -80,9 +88,10 @@ internal fun LetterboxChat(onClose: (() -> Unit)?, systemBars: Boolean) {
                     label = "screen",
                 ) { screen ->
                     Box(Modifier.fillMaxSize()) {
+                        // Straight into their chat: no screen to tap through first.
                         when (val route = screen.route) {
-                            null -> HomeScreen(store, state, config, onClose)
-                            else -> ThreadScreen(store, state, config, route)
+                            Route.Chats -> HomeScreen(store, state, config, onBack = store::back)
+                            else -> ThreadScreen(store, state, config, route, root = screen.depth == 0, onClose = onClose.takeIf { screen.depth == 0 })
                         }
                     }
                 }
@@ -108,7 +117,7 @@ internal fun LetterboxChat(onClose: (() -> Unit)?, systemBars: Boolean) {
     }
 }
 
-private data class Screen(val depth: Int, val route: Route?)
+private data class Screen(val depth: Int, val route: Route)
 
 /** Light or dark icons in the status and navigation bars, as the chat is. */
 @Composable

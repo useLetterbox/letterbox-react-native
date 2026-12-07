@@ -13,7 +13,8 @@ public class LetterboxActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) openFrom(intent)
+        // A new chat screen: at the chat asked for (else their latest, once it opens).
+        if (savedInstanceState == null) Letterbox.store?.requestConversation(intent?.getStringExtra(EXTRA_CONVERSATION))
         setContent {
             LetterboxChat(onClose = ::finish, systemBars = true)
         }
@@ -22,13 +23,8 @@ public class LetterboxActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        openFrom(intent)
-    }
-
-    /** Straight to a chat when an alert was tapped. */
-    private fun openFrom(intent: Intent?) {
-        val id = intent?.getStringExtra(EXTRA_CONVERSATION) ?: return
-        Letterbox.store?.showConversation(id)
+        // Already open: straight to the chat asked for (an alert was tapped), else back to the first screen.
+        Letterbox.store?.showConversation(intent.getStringExtra(EXTRA_CONVERSATION))
     }
 
     public companion object {

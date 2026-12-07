@@ -37,7 +37,7 @@ class LetterboxModule : Module() {
         Events("onUnreadChange")
 
         Function("configure") { appKey: String, options: Map<String, Any?> ->
-            Letterbox.setWrapper("expo", "1.0.0")
+            Letterbox.setWrapper("expo", "1.1.0")
             val defaults = Letterbox.Options()
             Letterbox.configure(
                 context,

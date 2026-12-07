@@ -64,13 +64,14 @@ import com.useletterbox.Route
 import kotlinx.coroutines.launch
 
 /**
- * The chat's first screen, built like an Android screen: who they're
- * talking to, one button to write, and their chats in a card. The brand's
- * color is kept for what they can press.
+ * All their chats, from the button on the chat's first screen, built like
+ * an Android screen: who they're talking to, one button to start a new
+ * chat, and their chats in a card. The brand's color is kept for what they
+ * can press.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun HomeScreen(store: ChatStore, state: ChatState, config: ChatConfig, onClose: (() -> Unit)?) {
+internal fun HomeScreen(store: ChatStore, state: ChatState, config: ChatConfig, onBack: () -> Unit) {
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 240 } }
     val scope = rememberCoroutineScope()
@@ -91,9 +92,7 @@ internal fun HomeScreen(store: ChatStore, state: ChatState, config: ChatConfig, 
                     }
                 },
                 navigationIcon = {
-                    if (onClose != null) {
-                        IconButton(onClick = onClose) { Icon(ChatIcons.Close, store.s("closeChat")) }
-                    }
+                    IconButton(onClick = onBack) { Icon(ChatIcons.Back, store.s("back")) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
@@ -149,7 +148,7 @@ internal fun HomeScreen(store: ChatStore, state: ChatState, config: ChatConfig, 
                             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(bottom = 2.dp),
                         ) {
                             ConversationRow(store, config, conversation) {
-                                store.push(Route.Conversation(conversation.id))
+                                store.pick(conversation.id)
                             }
                         }
                     }

@@ -1,6 +1,6 @@
 {
   "name": "@useletterbox/react-native",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Letterbox in-app chat for Expo and React Native apps: native chat screens on iOS and Android, with chats in your Letterbox inbox.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -13,6 +13,7 @@
     "android/vendor",
     "expo-module.config.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {

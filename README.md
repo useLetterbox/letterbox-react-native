@@ -34,6 +34,8 @@ export function HelpButton() {
 }
 ```
 
+Use any button you like, anywhere in your app: a row in Settings, a toolbar icon, a menu item, with your own text and look. Letterbox draws no button of its own. `show()` opens straight into the person's latest chat with its full history, or a new chat with your greeting if they haven't written before. Their earlier chats are a tap away at the top of the chat.
+
 ## Your signed-in users
 
 ```ts
