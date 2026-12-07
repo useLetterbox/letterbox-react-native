@@ -1,0 +1,41 @@
+{
+  "name": "@useletterbox/react-native",
+  "version": "1.0.0",
+  "description": "Letterbox in-app chat for Expo and React Native apps: native chat screens on iOS and Android, with chats in your Letterbox inbox.",
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "files": [
+    "build",
+    "src",
+    "ios",
+    "android/build.gradle",
+    "android/src",
+    "android/vendor",
+    "expo-module.config.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "sync": "node scripts/sync-native.mjs",
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run sync && npm run build"
+  },
+  "keywords": ["letterbox", "chat", "support", "in-app chat", "expo", "react-native"],
+  "homepage": "https://www.useletterbox.com/docs/guides/in-app-chat",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/useLetterbox/letterbox-react-native.git"
+  },
+  "bugs": "https://github.com/useLetterbox/letterbox-react-native/issues",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Letterbox",
+  "peerDependencies": {
+    "expo": ">=54.0.0",
+    "react": "*",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "expo-modules-core": "^58.2.1",
+    "typescript": "^5.9.0"
+  }
+}

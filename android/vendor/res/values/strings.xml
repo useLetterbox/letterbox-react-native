@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="letterbox_channel_name">Support replies</string>
+    <string name="letterbox_channel_description">Replies from the team in the app\'s support chat</string>
+</resources>

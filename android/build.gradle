@@ -1,0 +1,52 @@
+buildscript {
+  repositories {
+    mavenCentral()
+  }
+  dependencies {
+    classpath("org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:${kotlinVersion}")
+  }
+}
+
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+group = 'com.useletterbox'
+version = '1.0.0'
+
+android {
+  // The Android SDK's own package, so its code builds here unchanged.
+  namespace "com.useletterbox"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+    buildConfigField "String", "SDK_VERSION", "\"1.0.0\""
+  }
+  buildFeatures {
+    compose true
+    buildConfig true
+  }
+  sourceSets {
+    main {
+      // The Android SDK, copied in by `npm run sync`.
+      java.srcDirs += 'vendor/java'
+      res.srcDirs += 'vendor/res'
+      manifest.srcFile 'vendor/AndroidManifest.xml'
+    }
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  implementation 'androidx.core:core-ktx:1.16.0'
+  implementation 'androidx.activity:activity-compose:1.10.1'
+  implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.4'
+  implementation 'androidx.lifecycle:lifecycle-process:2.9.4'
+  implementation platform('androidx.compose:compose-bom:2025.10.01')
+  implementation 'androidx.compose.ui:ui'
+  implementation 'androidx.compose.foundation:foundation'
+  implementation 'androidx.compose.material3:material3'
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+}
