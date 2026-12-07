@@ -62,6 +62,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -115,7 +116,6 @@ private const val STAMP_GAP = 15 * 60 * 1000.0
 private sealed interface Line {
     val key: String
 
-    data object Intro : Line { override val key = "intro" }
     data object Greeting : Line { override val key = "greeting" }
     data class Stamp(val at: Double, val id: String) : Line { override val key = "stamp-$id" }
     data class Message(
@@ -133,8 +133,8 @@ private sealed interface Line {
 
 /**
  * One chat: its messages, and what they can do next (write, choose whether
- * the AI may answer, talk to a person, rate the chat). The chat's first
- * screen ([root]) is their latest chat, or a new one.
+ * the AI may answer, talk to a person, rate the chat). Opened from the home
+ * screen; it starts straight with the messages.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -143,8 +143,6 @@ internal fun ThreadScreen(
     state: ChatState,
     config: ChatConfig,
     route: Route,
-    root: Boolean = false,
-    onClose: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -233,8 +231,8 @@ internal fun ThreadScreen(
             val id = send(message, image, details)
             if (id != null && startedId == null && routeId == null) {
                 startedId = id
-                // Next time the chat opens, this is the chat it opens at.
-                if (root) started(id)
+                // The new chat on screen is this chat from now on.
+                started(id)
             }
         }
     }
@@ -250,7 +248,6 @@ internal fun ThreadScreen(
     }
     fun sameAuthor(a: ChatMessage, b: ChatMessage) = a.from == b.from && a.author == b.author && a.bot == b.bot
     val lines = buildList {
-        add(Line.Intro)
         if (!config.greeting.isNullOrEmpty()) add(Line.Greeting)
         messages.forEachIndexed { index, message ->
             if (stamped(index)) add(Line.Stamp(message.createdAt, message.id))
@@ -287,22 +284,12 @@ internal fun ThreadScreen(
         containerColor = LocalLook.current.background,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 navigationIcon = {
-                    when {
-                        !root -> IconButton(onClick = store::back) { Icon(ChatIcons.Back, store.s("back")) }
-                        onClose != null -> IconButton(onClick = onClose) { Icon(ChatIcons.Close, store.s("closeChat")) }
-                    }
+                    IconButton(onClick = store::back) { Icon(ChatIcons.Back, store.s("back")) }
                 },
-                title = { Header(store, config) },
+                title = { Header(config) },
                 actions = {
-                    // Earlier chats to look back at.
-                    if (root && state.conversations.any { it.id != conversationId }) {
-                        IconButton(onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            store.push(Route.Chats)
-                        }) { Icon(ChatIcons.Chats, store.s("yourConversations")) }
-                    }
                     if (thread != null && !closed) {
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(ChatIcons.More, store.s("endChat")) }
@@ -381,7 +368,6 @@ internal fun ThreadScreen(
                 val motion = Modifier.animateItem(fadeInSpec = tween(220), placementSpec = spring(stiffness = 600f), fadeOutSpec = tween(120))
                 Box(motion) {
                     when (line) {
-                        Line.Intro -> ThreadIntro(store, config)
                         Line.Greeting -> GreetingRow(config.greeting.orEmpty(), config)
                         is Line.Stamp -> SystemNote(
                             Format.stamp(line.at, Format.locale(config.locale), store.s("today"), store.s("yesterday")),
@@ -455,57 +441,19 @@ internal fun ThreadScreen(
     viewing?.let { url -> ImageViewer(url, store) { viewing = null } }
 }
 
-/** The team's faces, the company, and whether they're in. */
-/** Who they're writing to, at the top of the chat: the company's face, its name and line, and how soon it replies. */
+/** Who they're writing to, in a small pill: nothing else at the top, so the chat starts right away. */
 @Composable
-private fun ThreadIntro(store: ChatStore, config: ChatConfig) {
-    Column(
-        Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Identity(config, 64.dp)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            config.company,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
-        )
-        if (config.tagline.isNotEmpty()) {
-            Spacer(Modifier.height(2.dp))
-            Text(
-                config.tagline,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        val online = config.teamIn()
-        StatusPill(if (online) config.replyTimeText else store.s("awayNow"), online)
-    }
-}
-
-@Composable
-private fun Header(store: ChatStore, config: ChatConfig) {
-    val online = config.teamIn()
-    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        TeamAvatars(config, 36.dp, ring = LocalLook.current.background)
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(config.company, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusDot(online, 7.dp)
-                Text(
-                    if (online) config.replyTimeText else store.s("awayNow"),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+private fun Header(config: ChatConfig) {
+    Text(
+        config.company,
+        Modifier
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+            .padding(horizontal = 16.dp, vertical = 7.dp)
+            .semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** Where they write: a photo button, a rounded field that grows, and the send button in the brand's color. */

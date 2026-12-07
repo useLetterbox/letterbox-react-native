@@ -228,9 +228,9 @@ internal object Bubble {
 
 // Faces
 
-/** A person's photo, the app's logo, or their initial. */
+/** A person's photo, the app's logo, their portrait (teammates without a photo, as on the website), or their initial. */
 @Composable
-internal fun Avatar(name: String, image: String?, modifier: Modifier = Modifier, picture: Int? = null, size: Dp = 32.dp) {
+internal fun Avatar(name: String, image: String?, modifier: Modifier = Modifier, picture: Int? = null, size: Dp = 32.dp, seed: String? = null) {
     val initial: @Composable () -> Unit = {
         Box(
             Modifier.size(size).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
@@ -247,8 +247,31 @@ internal fun Avatar(name: String, image: String?, modifier: Modifier = Modifier,
         when {
             picture != null -> Image(painterResource(picture), null, Modifier.size(size), contentScale = ContentScale.Crop)
             image != null -> RemoteImage(image, Modifier.size(size), placeholder = initial)
+            seed != null && Portrait.url(seed) != null -> RemoteImage(
+                Portrait.url(seed),
+                Modifier.size(size).background(Portrait.background(seed), CircleShape),
+            )
             else -> initial()
         }
+    }
+}
+
+/** The same drawn portraits the website shows for teammates without a photo. */
+internal object Portrait {
+    private val colors = longArrayOf(0xFFDCD0F7, 0xFFCDE5F9, 0xFFFBD6DE, 0xFFFCDFC6, 0xFFCDEEDB, 0xFFEFE4C6)
+    private val valid = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+    /** The portrait's background, picked from the seed like the website does. */
+    fun background(seed: String): Color {
+        var value = 0
+        for (char in seed) value = value * 31 + char.code
+        return Color(colors[(kotlin.math.abs(value.toLong()) % colors.size).toInt()])
+    }
+
+    fun url(seed: String): String? {
+        if (!valid.matches(seed)) return null
+        val base = com.useletterbox.Letterbox.store?.options?.baseUrl?.trimEnd('/') ?: return null
+        return "$base/avatars/$seed/png?v=1"
     }
 }
 
@@ -270,6 +293,7 @@ internal fun TeamAvatars(config: ChatConfig, size: Dp, ring: Color, modifier: Mo
                     .background(ring, CircleShape)
                     .padding(2.dp),
                 size = size - 4.dp,
+                seed = member.seed,
             )
         }
     }

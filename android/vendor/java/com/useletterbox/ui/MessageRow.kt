@@ -73,6 +73,17 @@ import com.useletterbox.ChatFile
 import com.useletterbox.ChatMessage
 import com.useletterbox.ChatStore
 import com.useletterbox.PendingMessage
+import com.useletterbox.ReviewRequest
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import androidx.core.net.toUri
 import com.useletterbox.TypingAuthor
 
 private val AVATAR = 32.dp
@@ -135,17 +146,18 @@ internal fun MessageRow(
                             message.author?.image ?: if (fromCompany) config.logo else null,
                             picture = if (fromCompany && message.author?.image == null) look.logo else null,
                             size = AVATAR,
+                            seed = if (fromCompany) null else message.author?.seed,
                         )
                     }
                 }
                 Spacer(Modifier.width(AVATAR_GAP))
-                Content(message, store, first, last, onReport, onOpen, Modifier.weight(1f, fill = false))
+                Content(message, config, store, first, last, onReport, onOpen, Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(48.dp))
             }
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Spacer(Modifier.width(64.dp))
-                Content(message, store, first, last, onReport, onOpen, Modifier.weight(1f, fill = false))
+                Content(message, config, store, first, last, onReport, onOpen, Modifier.weight(1f, fill = false))
             }
         }
         if (showChoices && message.choices.isNotEmpty()) {
@@ -204,6 +216,7 @@ internal fun MessageRow(
 @Composable
 private fun Content(
     message: ChatMessage,
+    config: ChatConfig,
     store: ChatStore,
     first: Boolean,
     last: Boolean,
@@ -217,7 +230,10 @@ private fun Content(
     var menu by remember { mutableStateOf(false) }
     Column(modifier, horizontalAlignment = if (message.fromTeam) Alignment.Start else Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         message.files.forEach { file -> FileView(file, onOpen) }
-        if (message.text.isNotEmpty()) {
+        val review = message.review
+        if (review != null) {
+            ReviewCard(message, review, config, store)
+        } else if (message.text.isNotEmpty()) {
             Box {
                 BubbleText(
                     text = Format.linked(message.text, if (message.fromTeam) look.brand else look.onBrand),
@@ -255,6 +271,88 @@ private fun Content(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The team asking them to review the app: the app's icon and name, the
+ * team's words and a button to the app's Play page. Tapping it only opens
+ * the store; whether to review is up to them.
+ */
+@Composable
+private fun ReviewCard(message: ChatMessage, review: ReviewRequest, config: ChatConfig, store: ChatStore) {
+    val look = LocalLook.current
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val app = remember { HostApp.of(context) }
+    val onGoogle = review.platform != "ios"
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = look.received,
+        contentColor = look.receivedText,
+        modifier = Modifier.widthIn(max = 300.dp),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val icon = app.icon
+                if (icon != null) {
+                    Image(icon, null, Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                } else {
+                    Avatar(config.company, config.logo, picture = look.logo, size = 46.dp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(app.name ?: config.company, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (onGoogle) "Google Play" else "App Store",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (message.text.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(Format.linked(message.text, look.brand), style = MaterialTheme.typography.bodyLarge)
+            }
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    store.launch { reviewOpened(message.id) }
+                    HostApp.openStore(context, review.url)
+                },
+                colors = brandButtonColors(),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Icon(ChatIcons.Star, null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text(store.s(if (onGoogle) "rateOnGooglePlay" else "rateOnAppStore"), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+/** The app the chat is in: its name and icon for the review card, and its store page. */
+internal class HostApp(val name: String?, val icon: ImageBitmap?) {
+    companion object {
+        fun of(context: Context): HostApp {
+            val pm = context.packageManager
+            val name = runCatching { pm.getApplicationLabel(context.applicationInfo).toString() }.getOrNull()?.takeIf { it.isNotBlank() }
+            val icon = runCatching { pm.getApplicationIcon(context.packageName).toBitmap(144, 144).asImageBitmap() }.getOrNull()
+            return HostApp(name, icon)
+        }
+
+        /** In the Play Store app when it's there, else the page in a browser. */
+        fun openStore(context: Context, url: String) {
+            val uri = url.toUri()
+            val id = uri.getQueryParameter("id")
+            val flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            if (uri.host == "play.google.com" && id != null) {
+                val market = Intent(Intent.ACTION_VIEW, "market://details?id=$id".toUri()).setPackage("com.android.vending").addFlags(flags)
+                if (runCatching { context.startActivity(market) }.isSuccess) return
+            }
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(flags)) }
         }
     }
 }
@@ -344,7 +442,7 @@ internal fun TypingRow(typing: TypingAuthor, label: String) {
         Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 12.dp).semantics { contentDescription = label },
         verticalAlignment = Alignment.Bottom,
     ) {
-        Avatar(typing.name, typing.image, size = AVATAR)
+        Avatar(typing.name, typing.image, size = AVATAR, seed = typing.seed)
         Spacer(Modifier.width(AVATAR_GAP))
         Row(
             Modifier

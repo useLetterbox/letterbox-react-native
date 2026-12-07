@@ -104,6 +104,17 @@ public object Letterbox {
     public fun setAttributes(attributes: Map<String, Any>) {
         val store = store ?: return
         store.attributes = attributes.filterValues { it is String || it is Number || it is Boolean }
+        store.removedAttributes = store.removedAttributes - store.attributes.keys
+        store.sessionChanged()
+    }
+
+    /** Removes details set with [setAttributes] that no longer apply, such as a plan they've left. */
+    @JvmStatic
+    public fun removeAttributes(keys: List<String>) {
+        val store = store ?: return
+        if (keys.isEmpty()) return
+        store.attributes = store.attributes - keys.toSet()
+        store.removedAttributes = store.removedAttributes + keys
         store.sessionChanged()
     }
 

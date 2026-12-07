@@ -132,7 +132,7 @@ internal data class PreChatValues(
     }
 }
 
-/** What the business asks before a chat starts (Settings > Live chat > Pre-chat form). */
+/** What the business asks before a chat starts (Settings > In-app chat > Pre-chat form). */
 @Composable
 internal fun PreChatForm(
     store: ChatStore,

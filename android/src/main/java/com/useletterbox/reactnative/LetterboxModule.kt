@@ -37,7 +37,7 @@ class LetterboxModule : Module() {
         Events("onUnreadChange")
 
         Function("configure") { appKey: String, options: Map<String, Any?> ->
-            Letterbox.setWrapper("expo", "1.1.0")
+            Letterbox.setWrapper("expo", "1.2.0")
             val defaults = Letterbox.Options()
             Letterbox.configure(
                 context,
@@ -63,6 +63,10 @@ class LetterboxModule : Module() {
         Function("setAttributes") { attributes: Map<String, Any?> ->
             val values = attributes.mapNotNull { (key, value) -> value?.let { key to it } }.toMap()
             onMain { Letterbox.setAttributes(values) }
+        }
+
+        Function("removeAttributes") { keys: List<String> ->
+            onMain { Letterbox.removeAttributes(keys) }
         }
 
         Function("setLabels") { labels: List<String> ->

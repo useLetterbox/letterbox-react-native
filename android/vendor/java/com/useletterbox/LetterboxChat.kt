@@ -22,6 +22,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.useletterbox.ui.ChatTheme
+import com.useletterbox.ui.ChatsScreen
 import com.useletterbox.ui.HomeScreen
 import com.useletterbox.ui.LoadingScreen
 import com.useletterbox.ui.LocalLook
@@ -60,25 +62,24 @@ internal fun LetterboxChat(onClose: (() -> Unit)?, systemBars: Boolean) {
         )
         return
     }
-    // Once each time the chat opens (not when the screen turns): at their latest chat.
+    // Once each time the chat opens (not when the screen turns): at the home screen.
     rememberSaveable(store) {
         store.chatOpened()
         true
     }
     val state by store.state.collectAsStateWithLifecycle()
     ChatTheme(state.config, state.theme) {
-        if (systemBars) SystemBars()
+        if (systemBars) SystemBars(overBrand = state.config != null && state.path.isEmpty())
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val config = state.config
-            val start = state.start
-            if (config == null || start == null) {
+            if (config == null) {
                 LoadingScreen(store, state.loadError, onClose)
             } else {
                 BackHandler(enabled = state.path.isNotEmpty()) { store.back() }
                 AnimatedContent(
-                    targetState = Screen(state.path.size, state.path.lastOrNull() ?: start),
-                    // The first screen stays put when its new chat starts.
-                    contentKey = { if (it.depth == 0) "start" else it.route },
+                    targetState = Screen(state.path.size, state.path.lastOrNull()),
+                    // By depth: a new chat that starts stays put as it becomes that chat.
+                    contentKey = { it.depth },
                     transitionSpec = {
                         // Forward slides in from the end, back from the start (Material's shared axis).
                         val direction = if (targetState.depth >= initialState.depth) 1 else -1
@@ -88,10 +89,11 @@ internal fun LetterboxChat(onClose: (() -> Unit)?, systemBars: Boolean) {
                     label = "screen",
                 ) { screen ->
                     Box(Modifier.fillMaxSize()) {
-                        // Straight into their chat: no screen to tap through first.
+                        // The home screen first: a new message, and their recent chats.
                         when (val route = screen.route) {
-                            Route.Chats -> HomeScreen(store, state, config, onBack = store::back)
-                            else -> ThreadScreen(store, state, config, route, root = screen.depth == 0, onClose = onClose.takeIf { screen.depth == 0 })
+                            null -> HomeScreen(store, state, config, onClose)
+                            Route.Chats -> ChatsScreen(store, state, config, onBack = store::back)
+                            else -> ThreadScreen(store, state, config, route)
                         }
                     }
                 }
@@ -117,18 +119,19 @@ internal fun LetterboxChat(onClose: (() -> Unit)?, systemBars: Boolean) {
     }
 }
 
-private data class Screen(val depth: Int, val route: Route)
+private data class Screen(val depth: Int, val route: Route?)
 
-/** Light or dark icons in the status and navigation bars, as the chat is. */
+/** Light or dark icons in the status and navigation bars, as the chat is (over the home screen's color: as that is). */
 @Composable
-private fun SystemBars() {
+private fun SystemBars(overBrand: Boolean) {
     val view = LocalView.current
-    val dark = LocalLook.current.dark
+    val look = LocalLook.current
+    val dark = look.dark
     if (view.isInEditMode) return
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = !dark
+            isAppearanceLightStatusBars = if (overBrand) look.brand.luminance() > 0.5f else !dark
             isAppearanceLightNavigationBars = !dark
         }
     }

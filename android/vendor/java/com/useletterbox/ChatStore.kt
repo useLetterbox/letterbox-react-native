@@ -44,9 +44,9 @@ internal data class ChatState(
     val unreadCount: Int = 0,
     /** The chat whose messages are on screen (null: a new chat). */
     val openConversationId: String? = null,
-    /** The first screen: their latest chat, or a new one if they have none yet (null until their chats have loaded). */
-    val start: Route? = null,
-    /** Screens past the first one. */
+    /** Their chats have loaded once (the home screen shows them from then). */
+    val synced: Boolean = false,
+    /** Screens over the home screen (empty: the home screen). */
     val path: List<Route> = emptyList(),
 )
 
@@ -70,6 +70,8 @@ internal class ChatStore(
 
     var identity: Map<String, String>? = null
     var attributes: Map<String, Any> = emptyMap()
+    /** Details to remove from the person, sent once with the next session. */
+    var removedAttributes: Set<String> = emptySet()
     var labels: List<String>? = null
     var onUnreadChange: ((Int) -> Unit)? = null
 
@@ -132,7 +134,9 @@ internal class ChatStore(
             .put("locale", locale)
         token?.let { body.put("token", it) }
         identity?.let { body.put("identity", JSONObject(it)) }
-        if (attributes.isNotEmpty()) body.put("attributes", JSONObject(attributes))
+        val details = JSONObject(attributes)
+        for (key in removedAttributes) if (!attributes.containsKey(key)) details.put(key, JSONObject.NULL)
+        if (details.length() > 0) body.put("attributes", details)
         labels?.let { body.put("labels", JSONArray(it)) }
         val result = api.post("session", body)
         val fresh = result.str("token")
@@ -142,6 +146,7 @@ internal class ChatStore(
         }
         token = fresh
         sessionChecked = true
+        removedAttributes = emptySet()
         scope.launch { registerPush() }
         return fresh
     }
@@ -186,8 +191,6 @@ internal class ChatStore(
             }
         }
         refresh()
-        // Offline with nothing loaded yet: a new chat rather than a spinner.
-        change { it.copy(start = it.start ?: latestRoute(it) ?: Route.NewChat) }
     }
 
     fun retryLoad() {
@@ -213,7 +216,7 @@ internal class ChatStore(
                 else -> state.thread
             }
             val next = state.copy(visitor = result.visitor, conversations = result.conversations, thread = thread)
-            next.copy(start = next.start ?: latestRoute(next, synced = true))
+            next.copy(synced = true)
         }
         synced = true
         updateUnread(result.conversations.sumOf { it.unread })
@@ -262,38 +265,29 @@ internal class ChatStore(
         requested = id
     }
 
-    /** The chat is opening: at the chat asked for, else straight into their latest one, with everything said before. */
+    /** The chat is opening: at the home screen, or at the chat asked for (an alert was tapped). */
     fun chatOpened() {
         val id = requested
         requested = null
-        change { it.copy(start = id?.let(Route::Conversation) ?: latestRoute(it), path = emptyList()) }
+        change { it.copy(path = id?.let { listOf(Route.Conversation(it)) } ?: emptyList()) }
     }
 
-    /** Their latest chat (the last one either side wrote in), or a new one if they have none yet; null until their chats have loaded. */
-    private fun latestRoute(state: ChatState, synced: Boolean = this.synced): Route? {
-        val latest = state.conversations.maxByOrNull { it.lastActivityAt }
-        return when {
-            latest != null -> Route.Conversation(latest.id)
-            synced -> Route.NewChat
-            else -> null
-        }
-    }
-
-    /** Straight to a chat while the chat is open (an alert was tapped), or back to the first screen. */
+    /** Straight to a chat while the chat is open (an alert was tapped), or back to the home screen. */
     fun showConversation(id: String?) = change { state ->
-        val route = id?.let(Route::Conversation)
-        state.copy(path = if (route == null || route == state.start) emptyList() else listOf(route))
+        state.copy(path = id?.let { listOf(Route.Conversation(it)) } ?: emptyList())
     }
 
-    /** A chat picked from the list: the one on the first screen goes back to it, rather than opening it twice. */
+    /** A chat picked from a list: if it's already open underneath, back to it rather than opening it twice. */
     fun pick(id: String) = change { state ->
         val route = Route.Conversation(id)
-        state.copy(path = if (route == state.start) emptyList() else state.path + route)
+        val index = state.path.indexOf(route)
+        state.copy(path = if (index >= 0) state.path.take(index + 1) else state.path + route)
     }
 
-    /** The first screen's new chat has started: the chat opens at it from now on. */
+    /** The new chat on screen has started: it's that chat from now on. */
     fun started(id: String) = change { state ->
-        if (state.start == Route.NewChat) state.copy(start = Route.Conversation(id)) else state
+        val index = state.path.lastIndexOf(Route.NewChat)
+        if (index < 0) state else state.copy(path = state.path.toMutableList().also { it[index] = Route.Conversation(id) })
     }
 
     // Chats
@@ -400,6 +394,11 @@ internal class ChatStore(
         act("rate", body)
     }
 
+    /** They tapped a review card's button (the team sees it was opened). */
+    suspend fun reviewOpened(messageId: String) {
+        act("review-opened", JSONObject().put("messageId", messageId))
+    }
+
     suspend fun report(messageId: String, reason: String?) {
         val body = JSONObject().put("messageId", messageId)
         if (!reason.isNullOrBlank()) body.put("reason", reason)
@@ -468,6 +467,7 @@ internal class ChatStore(
         prefs[pushKey] = null
         identity = null
         attributes = emptyMap()
+        removedAttributes = emptySet()
         labels = null
         change {
             it.copy(
@@ -475,8 +475,7 @@ internal class ChatStore(
                 conversations = emptyList(),
                 thread = null,
                 pending = emptyList(),
-                // A new person: nothing written yet (an open chat shows a new one).
-                start = Route.NewChat,
+                // A new person: back to the home screen, with no chats yet.
                 path = emptyList(),
                 openConversationId = null,
             )
@@ -507,6 +506,9 @@ internal class ChatStore(
             "closeChat" to "Close",
             "back" to "Back",
             "error" to "Something went wrong.",
+            "seeAll" to "See all {count}",
+            "rateOnAppStore" to "Rate on the App Store",
+            "rateOnGooglePlay" to "Rate on Google Play",
         )
     }
 }

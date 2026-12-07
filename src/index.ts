@@ -61,6 +61,7 @@ declare class LetterboxNativeModule extends NativeModule<Events> {
   configure(appKey: string, options: LetterboxOptions): void;
   identify(identity: LetterboxIdentity): void;
   setAttributes(attributes: Record<string, string | number | boolean>): void;
+  removeAttributes(keys: string[]): void;
   setLabels(labels: string[]): void;
   show(conversationId: string | null): void;
   setTheme(theme: LetterboxTheme): void;
@@ -85,6 +86,11 @@ export function identify(identity: LetterboxIdentity): void {
 /** Details your team sees next to the chat (plan, account id, ...). */
 export function setAttributes(attributes: Record<string, string | number | boolean>): void {
   native.setAttributes(attributes);
+}
+
+/** Removes details set with setAttributes that no longer apply, such as a plan they've left. */
+export function removeAttributes(keys: string[]): void {
+  native.removeAttributes(keys);
 }
 
 /** Labels on this person's chats (if "Let your website label chats" is on). */
@@ -161,6 +167,7 @@ const Letterbox = {
   configure,
   identify,
   setAttributes,
+  removeAttributes,
   setLabels,
   show,
   setTheme,

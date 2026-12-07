@@ -226,6 +226,8 @@ internal data class ChatMessage(
     val reported: Boolean,
     val createdAt: Double,
     val files: List<ChatFile>,
+    /** The team asked them to review the app: a button to its store page. */
+    val review: ReviewRequest? = null,
 ) {
     val fromTeam: Boolean get() = from == "team"
 
@@ -243,6 +245,7 @@ internal data class ChatMessage(
                 reported = json.bool("reported"),
                 createdAt = json.num("createdAt"),
                 files = json.items("files") { ChatFile(it.text("_id"), it.text("name"), it.text("type"), it.num("size"), it.str("url")) },
+                review = json.obj("review")?.let { ReviewRequest.from(it) },
             )
         }
     }
@@ -252,7 +255,20 @@ internal data class ConversationInfo(val id: String, val status: String, val rat
     val closed: Boolean get() = status == "closed"
 }
 
-internal data class TypingAuthor(val name: String, val image: String?)
+/** A store review request: "android" opens Google Play, "ios" the App Store. */
+internal data class ReviewRequest(val platform: String, val url: String) {
+    companion object {
+        /** Only the stores' own pages, so a card can never open anything else. */
+        fun from(json: JSONObject): ReviewRequest? {
+            val url = json.str("url") ?: return null
+            val host = runCatching { java.net.URI(url) }.getOrNull()?.takeIf { it.scheme == "https" }?.host ?: return null
+            if (host != "play.google.com" && host != "apps.apple.com") return null
+            return ReviewRequest(json.text("platform"), url)
+        }
+    }
+}
+
+internal data class TypingAuthor(val name: String, val image: String?, val seed: String? = null)
 
 internal data class ThreadPayload(
     val conversation: ConversationInfo,
@@ -272,7 +288,7 @@ internal data class ThreadPayload(
                 ),
                 messages = json.items("messages", ChatMessage::from),
                 teamReadAt = json.num("teamReadAt"),
-                agentTyping = json.obj("agentTyping")?.let { TypingAuthor(it.text("name"), it.str("image")) },
+                agentTyping = json.obj("agentTyping")?.let { TypingAuthor(it.text("name"), it.str("image"), it.str("seed")) },
             )
         }
     }
