@@ -2,7 +2,7 @@ import { type EventSubscription, NativeModule, requireNativeModule } from "expo-
 
 /**
  * Your app's look for the chat. Anything you leave out follows Settings >
- * Live chat > Mobile app in Letterbox.
+ * In-app chat in Letterbox.
  */
 export type LetterboxTheme = {
   /** Their messages, buttons and links: "#d44f24". */

@@ -10,7 +10,7 @@ Full guide: [useletterbox.com/docs/guides/in-app-chat](https://www.useletterbox.
 
 - Expo SDK 54 or newer, in a [development build](https://docs.expo.dev/develop/development-builds/introduction/). The chat is native code, so it doesn't run in Expo Go.
 - iOS 16 or newer (if your app targets an older iOS, raise it with the `expo-build-properties` plugin), and Android 7 (API 24) or newer.
-- Your app key, from Settings > Live chat > Mobile app in Letterbox.
+- Your app key, from Settings > In-app chat in Letterbox.
 
 ## Install
 
@@ -65,7 +65,7 @@ Letterbox.configure("YOUR_APP_KEY", {
 });
 ```
 
-Anything you leave out follows Settings > Live chat > Mobile app.
+Anything you leave out follows Settings > In-app chat.
 - `fontFamily` names a font built into your app with the `expo-font` config plugin: its PostScript name on iOS, its file name on Android.
 - `logo` names an image in your app's asset catalog (iOS) or drawables (Android).
 
@@ -93,7 +93,7 @@ const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
 Letterbox.setPushToken(data);
 
 // Or delivered by Letterbox straight to Apple and Google, with the APNs key
-// and Firebase account you add in Settings > Live chat > Mobile app:
+// and Firebase account you add in Settings > In-app chat:
 // const { data } = await Notifications.getDevicePushTokenAsync();
 ```
 

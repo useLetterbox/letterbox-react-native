@@ -7,7 +7,7 @@ import kotlin.math.pow
 
 /**
  * Your app's look for the chat. Anything you set here wins over the look
- * picked in Letterbox (Settings > Live chat > Mobile app); anything you leave
+ * picked in Letterbox (Settings > In-app chat); anything you leave
  * out follows Settings.
  *
  * ```kotlin

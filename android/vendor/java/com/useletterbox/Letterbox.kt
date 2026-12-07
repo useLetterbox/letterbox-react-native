@@ -32,7 +32,7 @@ public object Letterbox {
         public val locale: String? = null,
         /** Offer to turn on notifications in the chat, after they write (never at launch). */
         public val askForNotifications: Boolean = true,
-        /** Your app's colors, font and logo for the chat. What you leave out follows Settings > Live chat > Mobile app. */
+        /** Your app's colors, font and logo for the chat. What you leave out follows Settings > In-app chat. */
         public val theme: LetterboxTheme = LetterboxTheme(),
     )
 
