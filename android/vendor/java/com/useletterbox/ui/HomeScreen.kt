@@ -246,10 +246,6 @@ private fun NewChatCard(store: ChatStore, config: ChatConfig, modifier: Modifier
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (!online && config.awayMessage.isNotEmpty()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(config.awayMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
             }
             Spacer(Modifier.width(12.dp))
             Box(Modifier.size(46.dp).background(look.brand, CircleShape), contentAlignment = Alignment.Center) {

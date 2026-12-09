@@ -12,15 +12,15 @@ apply plugin: 'expo-module-gradle-plugin'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 group = 'com.useletterbox'
-version = '1.1.0'
+version = '1.2.1'
 
 android {
   // The Android SDK's own package, so its code builds here unchanged.
   namespace "com.useletterbox"
   defaultConfig {
     versionCode 2
-    versionName "1.1.0"
-    buildConfigField "String", "SDK_VERSION", "\"1.1.0\""
+    versionName "1.2.1"
+    buildConfigField "String", "SDK_VERSION", "\"1.2.1\""
   }
   buildFeatures {
     compose true

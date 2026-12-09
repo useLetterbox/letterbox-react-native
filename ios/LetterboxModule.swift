@@ -20,7 +20,7 @@ public class LetterboxModule: Module {
         Function("configure") { [weak self] (appKey: String, options: [String: Any]) in
             shared.configured = true
             Self.onMain {
-                Letterbox.setWrapper(name: "expo", version: "1.2.0")
+                Letterbox.setWrapper(name: "expo", version: "1.2.1")
                 var settings = Letterbox.Options()
                 if let base = options["baseUrl"] as? String, let url = URL(string: base) { settings.baseURL = url }
                 settings.locale = options["locale"] as? String

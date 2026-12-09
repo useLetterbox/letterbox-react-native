@@ -130,8 +130,8 @@ public object Letterbox {
 
     /**
      * Opens the chat over your app, from your own Help button (any look you
-     * like). It opens straight into their latest chat, with everything said
-     * before, or a new one if they haven't written yet; at a chat if you pass one.
+     * like). It opens a home screen with a "Send us a message" card and their
+     * recent chats, or that chat if you pass one.
      */
     @JvmStatic
     @JvmOverloads
