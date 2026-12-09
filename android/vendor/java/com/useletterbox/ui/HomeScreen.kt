@@ -142,12 +142,7 @@ internal fun HomeScreen(store: ChatStore, state: ChatState, config: ChatConfig, 
         }
         if (config.branded) {
             item(key = "powered") {
-                Text(
-                    "Powered by Letterbox",
-                    Modifier.padding(top = 24.dp, bottom = 8.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
-                )
+                PoweredBy(Modifier.padding(top = 20.dp, bottom = 4.dp))
             }
         }
         item(key = "end") {

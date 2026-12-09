@@ -354,6 +354,7 @@ internal fun ThreadScreen(
                         canSend = canSend,
                         onSend = ::send,
                     )
+                    if (config.branded) PoweredBy(Modifier.padding(top = 4.dp))
                 }
             }
         },
